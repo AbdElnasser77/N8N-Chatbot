@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Chat with n8n</title>
+    <link rel="stylesheet" href="css/style.css">
+
+    <style>
+         * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 600px;
+            height: 700px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            padding: 24px;
+            text-align: center;
+            border-radius: 20px 20px 0 0;
+        }
+
+        .header h2 {
+            font-size: 24px;
+            font-weight: 600;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .status {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-top: 4px;
+        }
+
+        #chat {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            background: #fafafa;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        #chat::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        #chat::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        #chat::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 3px;
+        }
+
+        .msg {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 15px;
+            line-height: 1.4;
+            word-wrap: break-word;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .msg.table-container {
+            max-width: 95%;
+            padding: 16px;
+            border-radius: 12px;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .user {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            border-bottom-right-radius: 6px;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .bot {
+            align-self: flex-start;
+            background: white;
+            color: #1f2937;
+            border: 1px solid #e5e7eb;
+            border-bottom-left-radius: 6px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Table styles */
+        .data-table-wrapper {
+            overflow-x: auto;
+            margin: 8px 0;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+            background: white;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            min-width: 300px;
+        }
+
+        .data-table th {
+            background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+            color: #374151;
+            font-weight: 600;
+            padding: 12px 8px;
+            text-align: left;
+            border-bottom: 2px solid #d1d5db;
+            white-space: nowrap;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        .data-table td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #f3f4f6;
+            vertical-align: top;
+            word-wrap: break-word;
+            max-width: 200px;
+        }
+
+        .data-table tr:hover {
+            background-color: #f9fafb;
+        }
+
+        .data-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .table-info {
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        /* JSON display styles */
+        .json-display {
+            background: #f8fafc;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 12px;
+            margin: 8px 0;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 13px;
+            color: #374151;
+            white-space: pre-wrap;
+            overflow-x: auto;
+        }
+
+        .input-container {
+            padding: 24px;
+            background: white;
+            border-top: 1px solid #e5e7eb;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        #input {
+            flex: 1;
+            padding: 14px 20px;
+            border: 2px solid #e5e7eb;
+            border-radius: 25px;
+            font-size: 15px;
+            outline: none;
+            transition: all 0.2s ease;
+            background: #f9fafb;
+        }
+
+        #input:focus {
+            border-color: #6366f1;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        #input::placeholder {
+            color: #9ca3af;
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(99, 102, 241, 0.4);
+        }
+
+        .send-btn:active {
+            transform: translateY(0);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            color: #6b7280;
+            font-size: 14px;
+            padding: 12px 16px;
+        }
+
+        .loading.show {
+            display: flex;
+        }
+
+        .loading-dots {
+            display: flex;
+            gap: 3px;
+        }
+
+        .loading-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #6b7280;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .loading-dot:nth-child(1) {
+            animation-delay: -0.32s;
+        }
+
+        .loading-dot:nth-child(2) {
+            animation-delay: -0.16s;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            80%,
+            100% {
+                transform: scale(0);
+            }
+
+            40% {
+                transform: scale(1);
+            }
+        }
+
+        .error-msg {
+            background: linear-gradient(135deg, #ef4444, #dc2626) !important;
+            color: white !important;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                height: 100vh;
+                border-radius: 0;
+                max-width: 100%;
+            }
+
+            .header {
+                border-radius: 0;
+                padding: 20px;
+            }
+
+            .input-container {
+                padding: 16px;
+            }
+
+            #chat {
+                padding: 16px;
+            }
+
+            .msg.table-container {
+                max-width: 100%;
+                padding: 12px;
+            }
+
+            .data-table {
+                font-size: 12px;
+            }
+
+            .data-table th,
+            .data-table td {
+                padding: 8px 6px;
+                max-width: 120px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>Chat with n8n 🤖</h2>
+            <div class="status">Ready to chat</div>
+        </div>
+
+        <div id="chat">
+            <div class="msg bot">👋 Hello! I'm here to help you. What would you like to know?</div>
+        </div>
+
+        <div class="loading" id="loading">
+            <span>Bot is typing</span>
+            <div class="loading-dots">
+                <div class="loading-dot"></div>
+                <div class="loading-dot"></div>
+                <div class="loading-dot"></div>
+            </div>
+        </div>
+
+        <div class="input-container">
+            <input type="text" id="input" placeholder="Type your message here..." />
+            <button class="send-btn" onclick="sendMessage()" id="sendBtn">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                    <polygon points="22,2 15,22 11,13 2,9 22,2"></polygon>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <script>
+
+        const input = document.getElementById("input");
+        const chat = document.getElementById("chat");
+        const sendBtn = document.getElementById("sendBtn");
+        const loading = document.getElementById("loading");
+
+        // Fixed session data (replace with real authentication later)
+        const SESSION_DATA = {
+            userId: "user_12345",
+            sessionId: "session_" + Date.now(),
+            userName: "Demo User",
+            department: "HR",
+            role: "employee",
+            timestamp: new Date().toISOString()
+        };
+
+        // Send message on Enter key
+        input.addEventListener("keypress", (e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Function to determine if data should be displayed as a table
+        function shouldDisplayAsTable(data) {
+            // If it's an array with multiple objects
+            if (Array.isArray(data) && data.length > 1) {
+                return data.every(item => typeof item === 'object' && item !== null);
+            }
+
+            // If it's a single object with multiple key-value pairs
+            if (typeof data === 'object' && data !== null && !Array.isArray(data)) {
+                const keys = Object.keys(data);
+                return keys.length > 3; // More than 3 properties = table
+            }
+
+            return false;
+        }
+
+        // Function to create a dynamic table from data
+        function createTable(data) {
+            let tableData = [];
+            let columns = [];
+
+            if (Array.isArray(data)) {
+                tableData = data;
+                // Get all unique keys from all objects
+                const allKeys = new Set();
+                data.forEach(item => {
+                    if (typeof item === 'object' && item !== null) {
+                        Object.keys(item).forEach(key => allKeys.add(key));
+                    }
+                });
+                columns = Array.from(allKeys);
+            } else if (typeof data === 'object' && data !== null) {
+                // Convert single object to array format
+                tableData = [data];
+                columns = Object.keys(data);
+            }
+
+            if (columns.length === 0) return null;
+
+            const tableWrapper = document.createElement('div');
+            tableWrapper.className = 'data-table-wrapper';
+
+            const tableInfo = document.createElement('div');
+            tableInfo.className = 'table-info';
+            tableInfo.textContent = `📊 Data Table (${tableData.length} ${tableData.length === 1 ? 'row' : 'rows'}, ${columns.length} ${columns.length === 1 ? 'column' : 'columns'})`;
+
+            const table = document.createElement('table');
+            table.className = 'data-table';
+
+            // Create header
+            const thead = document.createElement('thead');
+            const headerRow = document.createElement('tr');
+            columns.forEach(col => {
+                const th = document.createElement('th');
+                th.textContent = col;
+                headerRow.appendChild(th);
+            });
+            thead.appendChild(headerRow);
+            table.appendChild(thead);
+
+            // Create body
+            const tbody = document.createElement('tbody');
+            tableData.forEach(row => {
+                const tr = document.createElement('tr');
+                columns.forEach(col => {
+                    const td = document.createElement('td');
+                    let cellValue = row[col];
+
+                    // Handle different data types
+                    if (cellValue === null || cellValue === undefined) {
+                        td.textContent = '-';
+                        td.style.color = '#9ca3af';
+                    } else if (typeof cellValue === 'object') {
+                        td.textContent = JSON.stringify(cellValue);
+                        td.style.fontFamily = 'monospace';
+                        td.style.fontSize = '12px';
+                    } else {
+                        td.textContent = String(cellValue);
+                    }
+
+                    tr.appendChild(td);
+                });
+                tbody.appendChild(tr);
+            });
+            table.appendChild(tbody);
+
+            tableWrapper.appendChild(tableInfo);
+            tableWrapper.appendChild(table);
+            return tableWrapper;
+        }
+
+        // Function to create formatted JSON display
+        function createJsonDisplay(data) {
+            const jsonDiv = document.createElement('div');
+            jsonDiv.className = 'json-display';
+            jsonDiv.textContent = JSON.stringify(data, null, 2);
+            return jsonDiv;
+        }
+
+        // Function to handle bot response display
+        function displayBotResponse(data) {
+            const botMsg = document.createElement("div");
+
+            try {
+                // Try to parse as JSON if it's a string
+                let parsedData = data;
+                if (typeof data === 'string') {
+                    try {
+                        parsedData = JSON.parse(data);
+                    } catch (e) {
+                        // Not JSON, treat as regular text
+                        botMsg.className = "msg bot";
+                        const safeReply = data
+                            .replace(/&/g, "&amp;")
+                            .replace(/</g, "&lt;")
+                            .replace(/>/g, "&gt;")
+                            .replace(/\n/g, "<br>");
+                        botMsg.innerHTML = safeReply;
+                        chat.appendChild(botMsg);
+                        return;
+                    }
+                }
+
+                // Check if should display as table
+                if (shouldDisplayAsTable(parsedData)) {
+                    botMsg.className = "msg bot table-container";
+                    const table = createTable(parsedData);
+                    if (table) {
+                        botMsg.appendChild(table);
+                    } else {
+                        // Fallback to JSON display
+                        botMsg.appendChild(createJsonDisplay(parsedData));
+                    }
+                } else {
+                    // Simple display for single objects or simple data
+                    botMsg.className = "msg bot";
+
+                    if (typeof parsedData === 'object' && parsedData !== null) {
+                        // Single object with few properties - display as formatted text
+                        if (typeof parsedData === 'object' && 'message' in parsedData) {
+                            // If there's a message property, display it as the main content
+                            const safeMessage = String(parsedData.message)
+                                .replace(/&/g, "&amp;")
+                                .replace(/</g, "&lt;")
+                                .replace(/>/g, "&gt;")
+                                .replace(/\n/g, "<br>");
+                            botMsg.innerHTML = safeMessage;
+                        } else {
+                            // Display as formatted key-value pairs
+                            const entries = Object.entries(parsedData);
+                            const formatted = entries.map(([key, value]) =>
+                                `<strong>${key}:</strong> ${String(value)}`
+                            ).join('<br>');
+                            botMsg.innerHTML = formatted;
+                        }
+                    } else {
+                        // Simple text or primitive value
+                        const safeReply = String(parsedData)
+                            .replace(/&/g, "&amp;")
+                            .replace(/</g, "&lt;")
+                            .replace(/>/g, "&gt;")
+                            .replace(/\n/g, "<br>");
+                        botMsg.innerHTML = safeReply;
+                    }
+                }
+
+                chat.appendChild(botMsg);
+
+            } catch (error) {
+                console.error("Error displaying bot response:", error);
+                // Fallback to simple text display
+                botMsg.className = "msg bot";
+                botMsg.textContent = String(data);
+                chat.appendChild(botMsg);
+            }
+        }
+
+        async function sendMessage() {
+            const message = input.value.trim();
+            if (!message) return;
+
+            // Disable input and show loading
+            input.disabled = true;
+            sendBtn.disabled = true;
+            loading.classList.add("show");
+
+            // Display user message
+            const userMsg = document.createElement("div");
+            userMsg.className = "msg user";
+            userMsg.textContent = message;
+            chat.appendChild(userMsg);
+            input.value = "";
+            chat.scrollTop = chat.scrollHeight;
+
+            try {
+                const username = "admin";       // your webhook username
+                const password = "12345678"; // your webhook password
+                const basicAuth = btoa(`${username}:${password}`);
+                // const authHeader = "Basic " + btoa(`${username}:${password}`);
+
+
+                // Send to n8n webhook with session data
+                // const res = await fetch("https://n8n.maprojects.net/webhook/7b8bcc01-25c3-48d7-961d-7917fd2784e0", { // Production
+                    // const res = await fetch("https://n8n.maprojects.net/webhook-test/7b8bcc01-25c3-48d7-961d-7917fd2784e0", { //testing  
+                    const res = await fetch("https://n8n.maprojects.net/webhook-test/7b8bcc01-25c3-48d7-961d-7917fd2784e0", { //testing  
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Basic ${basicAuth}` // ← Add this line
+                        // "Authorization": authHeader  // ← Header Auth here
+                        // "x-api-key": "my-secret-key" 
+                    },
+                    body: JSON.stringify({
+                        message,
+                        session: "session_1758104198290",
+                        messageTimestamp: new Date().toISOString()
+                    })
+                });
+
+                let botReply;
+                const contentType = res.headers.get("content-type") || "";
+
+                if (contentType.includes("application/json")) {
+                    const data = await res.json();
+                    console.log("Webhook JSON response:", data);
+
+                    // Try to extract message content or use the whole response
+                    if (data[0]?.message?.content) {
+                        botReply = data[0].message.content;
+                    } else if (data[0]?.message) {
+                        botReply = data[0].message;
+                    }
+                    else {
+                        botReply = data;
+                    }
+                } else {
+                    botReply = await res.text();
+                    console.log("Webhook text response:", botReply);
+                }
+
+                // Display bot reply with smart formatting
+                displayBotResponse(botReply);
+
+            } catch (err) {
+                console.error("Webhook error:", err);
+
+                // Display error message
+                const errorMsg = document.createElement("div");
+                errorMsg.className = "msg bot error-msg";
+                errorMsg.innerHTML = `⚠️ Connection error: ${err.message}`.replace(/\n/g, '<br>');
+                chat.appendChild(errorMsg);
+            } finally {
+                // Re-enable input and hide loading
+                input.disabled = false;
+                sendBtn.disabled = false;
+                loading.classList.remove("show");
+                input.focus();
+                chat.scrollTop = chat.scrollHeight;
+            }
+        }
+
+        // Focus input on load
+        window.addEventListener("load", () => {
+            input.focus();
+        });
+
+        // Optional: Function to update session data (for when you implement real auth)
+        function updateSessionData(newSessionData) {
+            Object.assign(SESSION_DATA, newSessionData);
+        }
+
+        // Optional: Log session data for debugging
+        console.log("Session initialized:", SESSION_DATA);
+    </script>
+</body>
+
+</html>
